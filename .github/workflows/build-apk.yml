@@ -1,0 +1,43 @@
+name: Build Dadou Player APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "dadou-player-src.zip"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract source archive
+        run: |
+          test -f dadou-player-src.zip
+          unzip -q dadou-player-src.zip -d source
+          test -f source/nuvio-tv/gradlew
+          chmod +x source/nuvio-tv/gradlew
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build universal debug APK
+        working-directory: source/nuvio-tv
+        run: ./gradlew :app:assembleFullDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: dadou-player-universal-debug-apk
+          path: source/nuvio-tv/app/build/outputs/apk/full/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
